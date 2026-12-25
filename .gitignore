@@ -1,0 +1,18 @@
+# Credenciales y configuracion local
+.env
+*credenciales*
+helizllama_lector_moodle.txt
+*.key
+
+# Respaldos y datos de Moodle
+*.dump
+*.sql.gz
+*.tar.gz
+*.mbz
+*.bak*
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc

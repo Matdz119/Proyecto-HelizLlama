@@ -1,0 +1,6 @@
+# El SDK 2.x renombro FastMCP a MCPServer. El codigo usa la API 2.x,
+# asi que no vale un mcp<2.
+mcp>=2.0,<3
+psycopg2-binary>=2.9.9
+PyMySQL>=1.1.1
+requests>=2.31.0

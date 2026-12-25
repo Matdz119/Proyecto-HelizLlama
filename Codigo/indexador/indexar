@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+cd "/home/helizllama/helizllama_mcp"
+exec "/home/helizllama/helizllama_mcp/venv/bin/python" indexador.py "$@"

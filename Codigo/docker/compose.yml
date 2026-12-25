@@ -67,6 +67,60 @@ services:
     mem_limit: 2g
     restart: "no"
 
+  orquestador:
+    build:
+      context: ${CODIGO_DIR:-..}
+      dockerfile: orquestador/Dockerfile
+    image: helizllama-orquestador:1.0
+    environment:
+      ORQ_TOKEN_CLAVE: ${ORQ_TOKEN_CLAVE:?falta en .env}
+      ORQ_HMAC_SALT: ${ORQ_HMAC_SALT:?falta en .env}
+      ORQ_CRYPTO_KEY: ${ORQ_CRYPTO_KEY:?falta en .env}
+      ORQ_PG_CLAVE: ${ORQ_PG_CLAVE:?falta en .env}
+      ORQ_OLLAMA_URL: ${OLLAMA_URL:?falta en .env}
+      ORQ_MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8081}
+      ORQ_ZONA_HORARIA: ${ZONA_HORARIA:-America/Guayaquil}
+      ORQ_DOCS: ${ORQ_DOCS:-false}
+      # Credenciales del indexador
+      HELIZ_CRED_ENTORNO: "1"
+      HELIZ_DB_HOST: pgvector
+      HELIZ_DB_PORT: "5432"
+      HELIZ_DB_NAME: helizllama
+      HELIZ_ASSISTANT_PASS: ${ORQ_PG_CLAVE:?falta en .env}
+      HELIZ_INGESTOR_PASS: ${INGESTOR_PASS:?falta en .env}
+      HELIZ_MOODLE_DB_HOST: moodle-db
+      HELIZ_MOODLE_DB_USER: heliz_reader
+      HELIZ_MOODLE_DB_PASS: ${MOODLE_LECTOR_PASS:?falta en .env}
+      HELIZ_OLLAMA: ${OLLAMA_URL:?falta en .env}
+      HELIZ_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8081}
+    volumes:
+      # Solo los archivos subidos: ni sesiones ni la clave de cifrado de Moodle.
+      - type: volume
+        source: moodle_datos
+        target: /var/www/moodledata/filedir
+        read_only: true
+        volume:
+          subpath: filedir
+    ports:
+      - "127.0.0.1:8090:8000"
+    depends_on:
+      moodle-db:
+        condition: service_healthy
+      pgvector:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=8)"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    restart: "no"
+
 volumes:
   pg_datos:
   moodle_db:

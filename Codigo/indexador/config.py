@@ -51,10 +51,22 @@ def _leer_env(ruta: Path) -> dict[str, str]:
     return datos
 
 
+def _credenciales(ruta: Path, claves: tuple[str, ...]) -> dict[str, str]:
+    """Lee el fichero, o HELIZ_<CLAVE> del entorno si HELIZ_CRED_ENTORNO=1."""
+    if os.environ.get("HELIZ_CRED_ENTORNO") != "1":
+        return _leer_env(ruta)
+    return {k: v for k in claves if (v := os.environ.get(f"HELIZ_{k}"))}
+
+
 class Config:
     def __init__(self) -> None:
-        pg = _leer_env(CRED_PG)
-        mo = _leer_env(CRED_MOODLE)
+        # En el contenedor las credenciales llegan por variables de entorno y
+        # los ficheros no existen; en la instalacion nativa es al reves.
+        pg = _credenciales(CRED_PG, ("DB_HOST", "DB_PORT", "DB_NAME",
+                                     "ASSISTANT_PASS", "INGESTOR_PASS"))
+        mo = _credenciales(CRED_MOODLE, ("MOODLE_DB_HOST", "MOODLE_DB_PORT",
+                                         "MOODLE_DB_NAME", "MOODLE_DB_PREFIX",
+                                         "MOODLE_DB_USER", "MOODLE_DB_PASS"))
 
         # --- PostgreSQL ---
         self.pg_host = pg.get("DB_HOST", "127.0.0.1")

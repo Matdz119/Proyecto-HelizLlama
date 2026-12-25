@@ -1,0 +1,12 @@
+fastapi==0.115.*
+uvicorn[standard]==0.34.*
+pydantic-settings==2.*
+httpx==0.28.*
+psycopg[binary,pool]==3.2.*
+PyJWT==2.*
+# Los usa el indexador
+psycopg2-binary==2.9.*
+PyMySQL==1.1.*
+requests==2.*
+# Misma version que la instalacion original: otra extrae distinto y obliga a revectorizar.
+pypdf==7.3.1

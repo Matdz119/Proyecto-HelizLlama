@@ -1,0 +1,4 @@
+*
+!indexador/*.py
+!orquestador/**
+**/__pycache__

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Lanza el servidor MCP (transporte stdio). Lo ejecuta el cliente, no tu.
+cd "/home/helizllama/helizllama_mcp"
+exec "/home/helizllama/helizllama_mcp/venv/bin/python" servidor_mcp.py "$@"

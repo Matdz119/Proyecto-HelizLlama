@@ -2,10 +2,13 @@
 /**
  * Endpoint AJAX del popup del asistente HelizLlama.
  *
- * Etapa placeholder: responde con un FAQ fijo por rol, sin backend de IA.
- * Cuando exista el orquestador, este archivo pasa a reenviar la pregunta a
- * /v1/ask; los controles de seguridad de aquí siguen siendo los mismos y por
- * eso se escriben ahora y no después.
+ * Resuelve con el núcleo RAG (rag_service) cuando está habilitado: vectoriza
+ * la pregunta, recupera los fragmentos del curso desde pgvector y deja que el
+ * modelo redacte solo con ese material. Si algo falla por el camino degrada al
+ * FAQ fijo por rol, para que el chat siga usable.
+ *
+ * El intercambio se persiste en PostgreSQL con su procedencia fragmento a
+ * fragmento, que es lo que permite demostrar de dónde salió cada respuesta.
  */
 
 define('AJAX_SCRIPT', true);
@@ -68,6 +71,58 @@ if (core_text::strlen($question) > HELIZLLAMA_MAX_PREGUNTA) {
 ])->trigger();
 
 $isteacher = has_capability('local/helizllama:viewteacherfaq', $context);
-$answer = \local_helizllama\local\faq_service::answer($question, $isteacher);
 
-echo json_encode(['answer' => $answer]);
+// Vectorizar y generar pueden tardar bastante si Ollama tiene el modelo frío
+// (medido: ~17 s el embedding, ~6 s la generación). Sin esto PHP cortaría la
+// petición antes de que el modelo termine de cargar.
+\core_php_time_limit::raise(180);
+
+$inicio = microtime(true);
+$fuentes = [];
+$citas = [];
+
+if (\local_helizllama\local\rag_service::habilitado()) {
+    $r = \local_helizllama\local\rag_service::responder($question, $course, $isteacher);
+    $answer = $r['answer'];
+    $fuentes = $r['sources'];
+    $citas = $r['citas'];
+    $sincontexto = $r['outofcontext'];
+    $modelo = $r['model'];
+    // 'rag' es el único camino en que el modelo redactó de verdad; 'faq'
+    // significa que el RAG falló y contestó el respaldo fijo.
+    $degradado = ($r['mode'] === 'faq');
+} else {
+    // Sin RAG configurado, el FAQ fijo por rol. "Sin contexto" equivale a haber
+    // caído en el mensaje de respaldo: es la misma señal que da el RAG.
+    $answer = \local_helizllama\local\faq_service::answer($question, $isteacher);
+    $sincontexto = ($answer === get_string('fallback_answer', 'local_helizllama'));
+    $modelo = 'faq-sin-rag';
+    $degradado = true;
+}
+
+$latencia = (int)round((microtime(true) - $inicio) * 1000);
+
+$messageid = \local_helizllama\local\pg_store::guardar_intercambio(
+    $USER->id,
+    $course->id,
+    \local_helizllama\local\pg_store::rol_desde_contexto($context),
+    $question,
+    $answer,
+    $latencia,
+    $sincontexto,
+    $citas,
+    $modelo,
+    $degradado
+);
+
+// Las fuentes van al cliente para que el estudiante pueda verificar la
+// respuesta. Solo título, URL y tipo: nada del contenido recuperado, que ya
+// está en la respuesta.
+// El id del mensaje viaja al cliente para que pueda valorar la respuesta. No
+// es un dato sensible y no basta para leer nada: feedback.php comprueba que el
+// mensaje pertenezca a una conversación de quien lo envía antes de aceptarlo.
+echo json_encode([
+    'answer' => $answer,
+    'sources' => $fuentes,
+    'messageid' => $messageid,
+]);

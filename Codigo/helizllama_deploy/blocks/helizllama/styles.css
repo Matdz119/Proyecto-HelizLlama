@@ -1,0 +1,417 @@
+/* Asistente HelizLlama — estilos del panel de chat.
+ *
+ * Todo el color sale de las variables de Bootstrap que publica el tema de
+ * Moodle (--bs-*). No hay ni un color fijo en la paleta: si el administrador
+ * cambia el color de marca en Boost, o si la página está en modo oscuro
+ * (data-bs-theme="dark"), el panel se adapta solo.
+ */
+
+.helizllama-fab {
+    position: fixed;
+    bottom: 1.25rem;
+    /* A la izquierda de la burbuja de ayuda de Moodle, para no taparla. */
+    right: 5.25rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    z-index: 1035;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    line-height: 1;
+    color: #fff;
+    background: var(--bs-primary, #0f6cbf);
+    box-shadow: 0 .35rem 1rem rgba(0, 0, 0, .25);
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.helizllama-fab:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .32);
+}
+
+.helizllama-fab:focus-visible {
+    outline: 3px solid var(--bs-focus-ring-color, rgba(13, 110, 253, .35));
+    outline-offset: 2px;
+}
+
+.helizllama-fab[aria-expanded="true"] .helizllama-fab-open,
+.helizllama-fab[aria-expanded="false"] .helizllama-fab-close {
+    display: none;
+}
+
+/* ---------------------------------------------------------------- Panel -- */
+
+.helizllama-panel {
+    position: fixed;
+    bottom: 5.5rem;
+    right: 1.25rem;
+    width: 23rem;
+    max-width: calc(100vw - 2rem);
+    height: min(70vh, 34rem);
+    z-index: 1035;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: .85rem;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, .22);
+}
+
+.helizllama-panel.helizllama-open {
+    display: flex;
+    animation: helizllama-in .22s ease-out;
+}
+
+@keyframes helizllama-in {
+    from { opacity: 0; transform: translateY(.75rem) scale(.98); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* -------------------------------------------------------------- Cabecera -- */
+
+.helizllama-header {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .7rem .85rem;
+    background: var(--bs-primary, #0f6cbf);
+    color: #fff;
+    flex: 0 0 auto;
+}
+
+.helizllama-header-avatar {
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .22);
+    font-size: 1rem;
+}
+
+.helizllama-header-text { min-width: 0; flex: 1 1 auto; }
+
+.helizllama-header-title {
+    font-weight: 600;
+    font-size: .95rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.helizllama-header-sub {
+    font-size: .75rem;
+    opacity: .85;
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+.helizllama-dot {
+    width: .45rem;
+    height: .45rem;
+    border-radius: 50%;
+    background: #4ade80;
+    flex: 0 0 auto;
+}
+
+.helizllama-close {
+    border: none;
+    background: transparent;
+    color: #fff;
+    opacity: .85;
+    font-size: 1.1rem;
+    line-height: 1;
+    padding: .25rem .4rem;
+    border-radius: .35rem;
+    cursor: pointer;
+}
+
+.helizllama-close:hover { opacity: 1; background: rgba(255, 255, 255, .18); }
+
+/* ------------------------------------------------------------ Conversación -- */
+
+.helizllama-log {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .9rem .85rem;
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.helizllama-row { display: flex; gap: .5rem; align-items: flex-end; }
+.helizllama-row.is-user { flex-direction: row-reverse; }
+
+.helizllama-avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    background: var(--bs-secondary-bg, #e9ecef);
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.helizllama-row.is-assistant .helizllama-avatar {
+    background: var(--bs-primary, #0f6cbf);
+    color: #fff;
+}
+
+.helizllama-bubble {
+    max-width: 78%;
+    padding: .5rem .7rem;
+    border-radius: 1rem;
+    font-size: .875rem;
+    line-height: 1.45;
+    /* Las respuestas del modelo pueden traer palabras larguísimas o URLs. */
+    overflow-wrap: anywhere;
+    background: var(--bs-body-bg, #fff);
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-bottom-left-radius: .25rem;
+}
+
+.helizllama-row.is-user .helizllama-bubble {
+    background: var(--bs-primary, #0f6cbf);
+    border-color: var(--bs-primary, #0f6cbf);
+    color: #fff;
+    border-bottom-left-radius: 1rem;
+    border-bottom-right-radius: .25rem;
+}
+
+.helizllama-time {
+    display: block;
+    margin-top: .2rem;
+    font-size: .68rem;
+    opacity: .6;
+}
+
+/* Puntos de "escribiendo". */
+.helizllama-typing { display: flex; gap: .22rem; padding: .15rem 0; }
+
+.helizllama-typing span {
+    width: .4rem;
+    height: .4rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .4;
+    animation: helizllama-bounce 1.1s infinite ease-in-out;
+}
+
+.helizllama-typing span:nth-child(2) { animation-delay: .16s; }
+.helizllama-typing span:nth-child(3) { animation-delay: .32s; }
+
+@keyframes helizllama-bounce {
+    0%, 60%, 100% { transform: translateY(0);     opacity: .35; }
+    30%           { transform: translateY(-.3rem); opacity: .9; }
+}
+
+/* ------------------------------------------------- Estado inicial y chips -- */
+
+.helizllama-empty {
+    margin: auto 0;
+    text-align: center;
+    padding: .5rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.helizllama-empty-icon { font-size: 1.9rem; opacity: .45; margin-bottom: .4rem; }
+.helizllama-empty-text { font-size: .83rem; line-height: 1.45; }
+
+.helizllama-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    justify-content: center;
+    margin-top: .75rem;
+}
+
+.helizllama-chip {
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+    border-radius: 999px;
+    padding: .28rem .7rem;
+    font-size: .76rem;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.helizllama-chip:hover {
+    background: var(--bs-primary-bg-subtle, #cfe2ff);
+    border-color: var(--bs-primary, #0f6cbf);
+}
+
+/* ----------------------------------------------------------------- Input -- */
+
+.helizllama-footer {
+    flex: 0 0 auto;
+    padding: .6rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    background: var(--bs-body-bg, #fff);
+}
+
+.helizllama-inputrow { display: flex; gap: .4rem; align-items: flex-end; }
+
+.helizllama-input {
+    flex: 1 1 auto;
+    resize: none;
+    max-height: 6rem;
+    border-radius: .6rem;
+    font-size: .875rem;
+    padding: .45rem .6rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #212529);
+}
+
+.helizllama-input:focus {
+    outline: none;
+    border-color: var(--bs-primary, #0f6cbf);
+    box-shadow: 0 0 0 .2rem var(--bs-primary-bg-subtle, rgba(13, 110, 253, .2));
+}
+
+.helizllama-send {
+    flex: 0 0 auto;
+    width: 2.3rem;
+    height: 2.3rem;
+    border: none;
+    border-radius: .6rem;
+    background: var(--bs-primary, #0f6cbf);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.helizllama-send:disabled { opacity: .5; cursor: default; }
+
+.helizllama-counter {
+    text-align: right;
+    font-size: .68rem;
+    margin-top: .25rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+.helizllama-counter.is-over { color: var(--bs-danger, #dc3545); font-weight: 600; }
+
+/* ------------------------------------------------------------ Responsive -- */
+
+@media (max-width: 575.98px) {
+    .helizllama-panel {
+        right: .5rem;
+        left: .5rem;
+        bottom: 4.75rem;
+        width: auto;
+        height: min(75vh, 30rem);
+    }
+    .helizllama-fab { right: 4.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .helizllama-panel.helizllama-open { animation: none; }
+    .helizllama-fab { transition: none; }
+    .helizllama-typing span { animation: none; opacity: .5; }
+}
+
+/* ------------------------------------------------------- Fuentes citadas -- */
+
+.helizllama-sources {
+    margin-top: .5rem;
+    padding-top: .4rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+}
+
+.helizllama-sources-title {
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    opacity: .65;
+    margin-bottom: .1rem;
+}
+
+.helizllama-source {
+    font-size: .76rem;
+    line-height: 1.35;
+    color: var(--bs-primary, #0f6cbf);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.helizllama-source::before {
+    content: "↗";
+    margin-right: .25rem;
+    opacity: .7;
+}
+
+.helizllama-source:hover { text-decoration: underline; }
+
+/* --- Valoración de la respuesta ------------------------------------------ */
+/* Mismo tratamiento visual que las fuentes: un pie discreto separado por una
+   línea, para que no compita con el texto de la respuesta. Hereda los colores
+   del tema por las variables --bs-*, así que funciona también en modo oscuro. */
+.helizllama-feedback {
+    margin-top: .4rem;
+    padding-top: .35rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .72rem;
+    opacity: .8;
+}
+
+.helizllama-feedback-q {
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-size: .68rem;
+    opacity: .75;
+    margin-right: .1rem;
+}
+
+.helizllama-feedback-btn {
+    background: none;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 999px;
+    cursor: pointer;
+    color: inherit;
+    line-height: 1;
+    padding: .2rem .4rem;
+}
+
+.helizllama-feedback-btn:hover:not(:disabled) {
+    border-color: var(--bs-primary, #0f6cbf);
+    color: var(--bs-primary, #0f6cbf);
+}
+
+.helizllama-feedback-btn:disabled {
+    cursor: default;
+    opacity: .45;
+}
+
+/* El voto elegido se mantiene legible aunque quede deshabilitado, para que se
+   vea qué se votó y no solo que ya no se puede votar. */
+.helizllama-feedback-btn.is-chosen {
+    opacity: 1;
+    border-color: var(--bs-primary, #0f6cbf);
+    color: var(--bs-primary, #0f6cbf);
+}

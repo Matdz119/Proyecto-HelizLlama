@@ -67,6 +67,9 @@ if (!\local_helizllama\local\pg_store::habilitado()) {
 
         $pdo->beginTransaction();
 
+        // RLS exige indicar el curso; con true solo vale en esta transacción.
+        $pdo->exec("SELECT set_config('app.current_course_id', '0', true)");
+
         $st = $pdo->prepare(
             'INSERT INTO rag_dialogue.conversations (user_hash, moodle_course_id, user_role)
              VALUES (rag_security.anonymize_identifier(:raw, :salt), :c, :r)

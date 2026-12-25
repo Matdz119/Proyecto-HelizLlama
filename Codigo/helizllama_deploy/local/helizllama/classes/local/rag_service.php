@@ -374,6 +374,8 @@ TXT;
      */
     public static function fragmentos_indexados(int $courseid): int {
         $pdo = self::conexion();
+        $set = $pdo->prepare("SELECT set_config('app.current_course_id', :cid, false)");
+        $set->execute([':cid' => (string)$courseid]);
         $st = $pdo->prepare(
             "SELECT COUNT(ch.chunk_id) AS n
                FROM rag_knowledge.document_chunks ch

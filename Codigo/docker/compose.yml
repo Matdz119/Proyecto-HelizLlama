@@ -69,6 +69,27 @@ services:
     mem_limit: 2g
     restart: "no"
 
+  # Tareas automaticas de Moodle: eventos, revision diaria y mantenimiento.
+  moodle-cron:
+    image: helizllama-moodle:5.3
+    user: www-data
+    command: ["sh", "-c", "while true; do L=/tmp/cron-$$(date +%M).log; (php admin/cli/cron.php >$$L 2>&1 || tail -n 20 $$L) & sleep 60; done"]
+    init: true
+    environment:
+      MOODLE_DB_PASS: ${MOODLE_DB_PASS:?falta en .env}
+      MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8081}
+      ZONA_HORARIA: ${ZONA_HORARIA:-America/Guayaquil}
+      ORQ_TOKEN_CLAVE: ${ORQ_TOKEN_CLAVE:?falta en .env}
+    volumes:
+      - moodle_codigo:/var/www/moodle
+      - moodle_datos:/var/www/moodledata
+      - ./moodle/config.php:/var/www/moodle/config.php:ro
+    depends_on:
+      moodle:
+        condition: service_healthy
+    mem_limit: 1g
+    restart: "no"
+
   orquestador:
     build:
       context: ${CODIGO_DIR:-..}
@@ -91,6 +112,8 @@ services:
       HELIZ_ASSISTANT_PASS: ${ORQ_PG_CLAVE:?falta en .env}
       HELIZ_INGESTOR_PASS: ${INGESTOR_PASS:?falta en .env}
       HELIZ_MOODLE_DB_HOST: moodle-db
+      HELIZ_MOODLE_DB_NAME: heliz_vistas
+      HELIZ_MOODLE_VISTAS: "1"
       HELIZ_MOODLE_DB_USER: heliz_reader
       HELIZ_MOODLE_DB_PASS: ${MOODLE_LECTOR_PASS:?falta en .env}
       HELIZ_OLLAMA: ${OLLAMA_URL:?falta en .env}

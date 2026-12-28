@@ -31,6 +31,7 @@ except ImportError:
     PdfReader = None
 
 from config import cfg
+from docx_texto import extraer as extraer_docx
 
 # Nivel de contexto de un modulo de curso en Moodle (CONTEXT_MODULE).
 CONTEXT_MODULE = 70
@@ -44,6 +45,7 @@ PDF_PAGINAS_MAX = 4
 # Modulos de los que sabemos extraer texto. El resto se ignora.
 MODULOS_SOPORTADOS = (
     "page", "assign", "resource", "forum", "url", "label", "book", "quiz",
+    "folder",
 )
 
 # Contenido hijo que tambien se indexa, para calcular la fecha real de
@@ -87,6 +89,8 @@ class MoodleLectura:
         c = cfg()
         self.p = c.my_prefix
         self.moodledata = Path(c.moodledata)
+        # Con vistas, los conteos llegan ya agregados y no se leen tablas.
+        self.con_vistas = c.moodle_vistas
         self._cn = pymysql.connect(
             host=c.my_host,
             port=c.my_port,
@@ -349,6 +353,24 @@ class MoodleLectura:
                      "paginas (regla del limite)")
         return texto, aviso, totales
 
+    def _texto_de_docx(self, fila: dict[str, Any],
+                       nombre: str) -> tuple[str, str | None, int]:
+        """Igual que con los PDF: solo las primeras PDF_PAGINAS_MAX paginas."""
+        ruta = self._ruta_fichero(fila["contenthash"])
+        try:
+            texto, totales = extraer_docx(str(ruta), PDF_PAGINAS_MAX)
+        except FileNotFoundError:
+            return "", f"{nombre}: no encuentro el fichero en {ruta}", 0
+        except Exception as e:
+            return "", f"{nombre}: no he podido leer el DOCX ({e})", 0
+        if not texto:
+            return "", f"{nombre}: DOCX sin texto", 0
+        aviso = None
+        if totales > PDF_PAGINAS_MAX:
+            aviso = (f"{nombre}: indexadas {PDF_PAGINAS_MAX} de {totales} "
+                     "paginas (regla del limite)")
+        return texto, aviso, totales
+
     def texto_de_fichero(self, fila: dict[str, Any]) -> tuple[str, str | None, int]:
         """
         Devuelve (texto, aviso, paginas_totales).
@@ -357,9 +379,8 @@ class MoodleLectura:
         no tienen paginas, y decir 1 seria inventarse un dato que luego el
         asistente citaria como cierto.
 
-        Solo extrae texto plano y PDF. Un DOCX o un PPTX necesitan un
-        extractor aparte, y es mas honesto decirlo que indexar bytes
-        ilegibles.
+        Solo extrae texto plano, PDF y DOCX. Un PPTX necesita un extractor
+        aparte, y es mas honesto decirlo que indexar bytes ilegibles.
         """
         nombre = fila["filename"]
         mime = (fila.get("mimetype") or "").lower()
@@ -370,6 +391,9 @@ class MoodleLectura:
 
         if es_pdf:
             return self._texto_de_pdf(fila, nombre)
+
+        if nombre.lower().endswith(".docx"):
+            return self._texto_de_docx(fila, nombre)
 
         if not es_texto:
             return "", f"{nombre}: formato {mime or 'desconocido'} no extraible todavia", 0
@@ -400,6 +424,14 @@ class MoodleLectura:
         Si falta algun GRANT devuelve {} en vez de romper el indexado: estas
         cifras son un extra para el docente, no el corpus.
         """
+        if self.con_vistas:
+            matriculados = self._consultar(
+                "SELECT n FROM v_matricula WHERE curso = %s AND rol = 'student'",
+                (course_id,))
+            entregas = self._consultar(
+                "SELECT status, n, ultima FROM v_entregas WHERE tarea = %s", (inst,))
+            return self._resumen_entregas(matriculados, entregas)
+
         try:
             matriculados = self._consultar(
                 f"""SELECT COUNT(DISTINCT ue.userid) AS n
@@ -425,7 +457,10 @@ class MoodleLectura:
         except Exception:
             # Lo mas probable: falta el GRANT (ver 05_grants_entregas.sql).
             return {}
+        return self._resumen_entregas(matriculados, entregas)
 
+    @staticmethod
+    def _resumen_entregas(matriculados: list[dict], entregas: list[dict]) -> dict[str, int]:
         por_estado = {f["status"]: f for f in entregas}
         enviadas = por_estado.get("submitted", {})
         borradores = por_estado.get("draft", {})
@@ -437,6 +472,22 @@ class MoodleLectura:
         }
 
     # -------------------------------------------------- contenido por tipo --
+
+    def _agregar_ficheros(self, cmid: int, component: str, filearea: str,
+                          partes: list[str], avisos: list[str]) -> int:
+        """
+        Anade a `partes` el texto de los ficheros y devuelve las paginas del
+        mayor: es el que marca cuanto material queda sin indexar.
+        """
+        paginas = 0
+        for fich in self.ficheros_de_modulo(cmid, component, filearea):
+            texto, aviso, totales = self.texto_de_fichero(fich)
+            if aviso:
+                avisos.append(aviso)
+            paginas = max(paginas, totales)
+            if texto:
+                partes.append(f"[Archivo: {fich['filename']}]\n{texto}")
+        return paginas
 
     def contenido(self, mod: dict[str, Any]) -> dict[str, Any]:
         """
@@ -477,6 +528,9 @@ class MoodleLectura:
                 }
                 if r["grade"]:
                     partes.append(f"Calificacion maxima: {r['grade']} puntos.")
+                # El enunciado suele venir en un archivo adjunto.
+                paginas = self._agregar_ficheros(
+                    cmid, "mod_assign", "introattachment", partes, avisos)
                 # Conteos agregados para el docente (regla 6). No entran en
                 # 'partes': no son material del curso y no deben indexarse ni
                 # acabar en el contexto de un estudiante.
@@ -497,16 +551,17 @@ class MoodleLectura:
             if f:
                 titulo = f[0]["name"]
                 partes.append(html_a_texto(f[0]["intro"]))
-            for fich in self.ficheros_de_modulo(cmid, "mod_resource"):
-                texto, aviso, totales = self.texto_de_fichero(fich)
-                if aviso:
-                    avisos.append(aviso)
-                if totales:
-                    # Un recurso puede llevar varios ficheros. Se queda el
-                    # mayor: es el que marca cuanto material hay sin indexar.
-                    paginas = max(paginas, totales)
-                if texto:
-                    partes.append(f"[Archivo: {fich['filename']}]\n{texto}")
+            paginas = self._agregar_ficheros(
+                cmid, "mod_resource", "content", partes, avisos)
+
+        elif modname == "folder":
+            f = self._consultar(
+                f"SELECT name, intro FROM {self.p}folder WHERE id = %s", (inst,))
+            if f:
+                titulo = f[0]["name"]
+                partes.append(html_a_texto(f[0]["intro"]))
+            paginas = self._agregar_ficheros(
+                cmid, "mod_folder", "content", partes, avisos)
 
         elif modname == "forum":
             f = self._consultar(

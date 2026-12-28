@@ -48,11 +48,11 @@ El token es un JWT HS256 que firma Moodle con `iss`, `aud`, `sub`, `course_id`, 
 
 ```bash
 cd Codigo/docker
-./preparar_orquestador.sh credenciales_pg credenciales_lector permisos_mariadb.sql
+./preparar_orquestador.sh credenciales_pg credenciales_lector
 docker compose build orquestador && docker compose up -d orquestador
 
 # Pruebas
-docker compose run --rm --no-deps orquestador python -m pytest -q -p no:cacheprovider tests/test_guardrails.py tests/test_servicio.py tests/test_api.py
+docker compose run --rm --no-deps orquestador python -m pytest -q -p no:cacheprovider tests/test_guardrails.py tests/test_servicio.py tests/test_api.py tests/test_docx.py
 bash ../orquestador/tests/integracion/correr.sh   # usa un Ollama simulado
 ```
 
@@ -63,3 +63,15 @@ bash ../orquestador/tests/integracion/correr.sh   # usa un Ollama simulado
 ```
 
 En *Administración del sitio → Extensiones → Extensiones locales → HelizLlama*, el ajuste **Modo** elige entre *Directo* (el plugin hace todo) y *Orquestador FastAPI*. Si el orquestador no responde, el chat usa las respuestas fijas.
+
+## Actualización del material
+
+Funciona en el modo *Orquestador FastAPI* y solo en los cursos que tienen el bloque del asistente. Un índice nuevo reemplaza al anterior cuando está completo.
+
+| Cuándo | Cómo |
+|---|---|
+| El docente pulsa **Actualizar material del asistente** | `blocks/helizllama/indexar.php` |
+| Se crea, edita, oculta o borra contenido | `db/events.php` encola el curso y espera 60 s para agrupar cambios |
+| Cada día, a las 3 | `classes/task/conciliar.php` revisa todos los cursos |
+
+Las dos formas automáticas necesitan el servicio `moodle-cron` y solo crean un índice nuevo si algo cambió. Se leen páginas, etiquetas, foros, libros, tareas, carpetas, PDF y Word (`.docx`). El indexador consulta Moodle mediante las vistas de `sql/08_vistas_lectura_moodle.sql`, que no incluyen datos personales.

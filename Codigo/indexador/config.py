@@ -94,6 +94,9 @@ class Config:
         if not self.my_pass:
             raise RuntimeError("Falta MOODLE_DB_PASS en el fichero de credenciales.")
 
+        # Ver docker/sql/08_vistas_lectura_moodle.sql.
+        self.moodle_vistas = os.environ.get("HELIZ_MOODLE_VISTAS") == "1"
+
         # Donde viven los ficheros subidos a Moodle.
         self.moodledata = os.environ.get("HELIZ_MOODLEDATA", "/var/www/moodledata")
 

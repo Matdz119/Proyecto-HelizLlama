@@ -83,3 +83,6 @@ $string['settings_orqclave_desc'] = 'Mínimo 32 caracteres. Debe ser igual a ORQ
 $string['settings_orqtimeout'] = 'Tiempo límite del orquestador (s)';
 $string['settings_orqtimeout_desc'] = 'Máximo que se espera una respuesta antes de usar las respuestas fijas.';
 $string['orq_nodisponible'] = 'El asistente no está disponible en este momento. Inténtalo de nuevo en unos minutos.';
+$string['helizllama:index'] = 'Actualizar el material que usa el asistente';
+$string['task_indexar'] = 'Actualizar el material de un curso en HelizLlama';
+$string['task_conciliar'] = 'Revisión diaria del material de HelizLlama';

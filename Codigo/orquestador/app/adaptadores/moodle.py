@@ -35,14 +35,7 @@ class MoodleAdapter:
             c = m.curso(curso_id)
             if not c:
                 raise CursoInexistente(curso_id)
-            filas = m._consultar(
-                f"""SELECT r.shortname AS rol, COUNT(DISTINCT ue.userid) AS n
-                      FROM {m.p}user_enrolments ue
-                      JOIN {m.p}enrol e ON e.id = ue.enrolid
-                      JOIN {m.p}context x ON x.instanceid = e.courseid AND x.contextlevel = 50
-                      JOIN {m.p}role_assignments ra ON ra.contextid = x.id AND ra.userid = ue.userid
-                      JOIN {m.p}role r ON r.id = ra.roleid
-                     WHERE e.courseid = %s AND ue.status = 0 GROUP BY r.shortname""", (curso_id,))
+            filas = m._consultar("SELECT rol, n FROM v_matricula WHERE curso = %s", (curso_id,))
         n = {f["rol"]: int(f["n"]) for f in filas}
         return Curso(curso_id, c["fullname"], n.get("student", 0),
                      n.get("editingteacher", 0) + n.get("teacher", 0))
@@ -85,7 +78,8 @@ class IndexadorAdapter:
         if n:
             log.warning("%d trabajos de indexacion interrumpidos", n)
 
-    async def solicitar(self, curso_id: int, rehacer: bool) -> tuple[int, bool]:
+    async def solicitar(self, curso_id: int, rehacer: bool,
+                        solo_cambios: bool = False) -> tuple[int, bool]:
         async with self._registro:
             if curso_id in self._activos:
                 return self._activos[curso_id], False
@@ -96,15 +90,19 @@ class IndexadorAdapter:
                 idx.cerrar()
                 raise
             self._activos[curso_id] = trabajo
-        tarea = asyncio.create_task(self._ejecutar(idx, curso_id, rehacer))
+        tarea = asyncio.create_task(self._ejecutar(idx, curso_id, rehacer, solo_cambios))
         self._tareas.add(tarea)
         tarea.add_done_callback(self._tareas.discard)
         return trabajo, True
 
-    async def _ejecutar(self, idx: _IndexadorConTrabajo, curso_id: int, rehacer: bool) -> None:
+    async def _ejecutar(self, idx: _IndexadorConTrabajo, curso_id: int, rehacer: bool,
+                        solo_cambios: bool) -> None:
         def _correr() -> None:
             with MoodleLectura() as m:
-                idx.indexar_curso(m, curso_id, rehacer=rehacer)
+                if solo_cambios and not rehacer:
+                    idx.actualizar_curso(m, curso_id)
+                else:
+                    idx.indexar_curso(m, curso_id, rehacer=rehacer)
         try:
             async with self._uno:
                 await asyncio.to_thread(_correr)

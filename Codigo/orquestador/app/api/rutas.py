@@ -10,6 +10,9 @@ from .auth import mismo_curso, requiere
 
 rutas = APIRouter()
 
+# Usuario de las tareas automaticas de Moodle; ninguna persona tiene el id 0.
+SISTEMA = "0"
+
 
 @rutas.get("/health", response_model=e.Salud, tags=["estado"])
 async def salud(request: Request, response: Response) -> e.Salud:
@@ -67,9 +70,11 @@ def _docente(quien: Identidad, curso_id: int) -> None:
 async def indexar(datos: e.IndexEntrada, request: Request,
                   quien: Identidad = Depends(requiere("index"))) -> e.IndexSalida:
     _docente(quien, datos.course_id)
-    request.app.state.limitador.comprobar(quien.usuario)
+    if quien.usuario != SISTEMA:
+        request.app.state.limitador.comprobar(quien.usuario)
     await request.app.state.contenido.curso(datos.course_id)
-    trabajo, nuevo = await request.app.state.indexador.solicitar(datos.course_id, datos.rebuild)
+    trabajo, nuevo = await request.app.state.indexador.solicitar(
+        datos.course_id, datos.rebuild, datos.only_if_changed)
     return e.IndexSalida(job_id=trabajo, status="accepted" if nuevo else "already_running")
 
 

@@ -377,6 +377,54 @@ class Indexador:
                 (version_id,),
             )
 
+    def retirar_borradas(self, course_id: int, cmids: list[int]) -> int:
+        """
+        Quita de la cronologia lo que ya no existe en Moodle, para que no siga
+        apareciendo en el calendario. Las citas de respuestas antiguas llevan
+        su propia copia del titulo y del enlace, asi que no se pierden.
+        """
+        with self.pg.cursor() as cur:
+            self._rls(cur, course_id)
+            for tabla in ("rag_knowledge.course_documents",
+                          "rag_chronology.course_activities"):
+                cur.execute(
+                    f"""DELETE FROM {tabla}
+                         WHERE moodle_course_id = %s
+                           AND NOT (moodle_cmid = ANY(%s))""",
+                    (course_id, cmids))
+            return cur.rowcount
+
+    def ultimo_fallo(self, course_id: int, trabajo_actual: int) -> bool:
+        """
+        ¿Fallo el intento anterior? La cronologia se guarda antes de
+        vectorizar, asi que tras un fallo las fechas ya coinciden y el curso
+        pareceria al dia sin estarlo.
+        """
+        with self.pg.cursor() as cur:
+            self._rls(cur, course_id)
+            cur.execute(
+                """SELECT job_status FROM rag_knowledge.indexing_jobs
+                    WHERE moodle_course_id = %s AND job_id < %s
+                    ORDER BY job_id DESC LIMIT 1""",
+                (course_id, trabajo_actual))
+            f = cur.fetchone()
+            return bool(f) and f["job_status"] == "failed"
+
+    def actualizar_curso(self, moodle: MoodleLectura, course_id: int) -> bool:
+        """
+        Indexa solo si algo cambio. Si no, refresca fechas, visibilidad y
+        conteos de entregas, que no necesitan el modelo. Devuelve si indexo.
+        """
+        job_id = self.abrir_trabajo(course_id)
+        if (self.ultimo_fallo(course_id, job_id)
+                or self.diagnostico_cambios(moodle, course_id)["cambiado"]):
+            self.indexar_curso(moodle, course_id)
+            return True
+        self.sincronizar_cronologia(course_id, moodle.documentos(course_id))
+        self.pg.commit()
+        self.cerrar_trabajo(course_id, job_id, "completed")
+        return False
+
     def marcar_fallida(self, course_id: int, version_id: int) -> None:
         """
         Marca la version en sombra como fallida tras un error.
@@ -651,7 +699,10 @@ class Indexador:
                     print(f"    + {d['titulo'][:56]:<56} {len(fragmentos):>3} frag.")
 
             self.activar_version(course_id, version_id)
+            borradas = self.retirar_borradas(course_id, [d["cmid"] for d in docs])
             self.pg.commit()
+            if borradas:
+                print(f"  actividades retiradas: {borradas}")
             purgadas = self.purgar_versiones_viejas(course_id)
             self.pg.commit()
 

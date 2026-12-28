@@ -48,6 +48,8 @@ class ChatSalida(BaseModel):
 class IndexEntrada(_Entrada):
     course_id: Curso
     rebuild: bool = False
+    # Usado por los eventos y la revision diaria: no crea una version si nada cambio.
+    only_if_changed: bool = False
 
 
 class IndexSalida(BaseModel):

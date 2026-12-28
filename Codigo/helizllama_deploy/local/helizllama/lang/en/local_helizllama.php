@@ -83,3 +83,6 @@ $string['settings_orqclave_desc'] = 'At least 32 characters. Must match ORQ_TOKE
 $string['settings_orqtimeout'] = 'Orchestrator timeout (s)';
 $string['settings_orqtimeout_desc'] = 'Longest wait for an answer before using the fixed answers.';
 $string['orq_nodisponible'] = 'The assistant is not available right now. Please try again in a few minutes.';
+$string['helizllama:index'] = 'Update the material used by the assistant';
+$string['task_indexar'] = 'Update the material of a course in HelizLlama';
+$string['task_conciliar'] = 'Daily review of HelizLlama material';

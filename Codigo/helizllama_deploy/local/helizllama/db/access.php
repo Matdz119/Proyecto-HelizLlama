@@ -13,6 +13,15 @@ $capabilities = [
             'manager'        => CAP_ALLOW,
         ],
     ],
+    // Puede pedir que se actualice el material que usa el asistente.
+    'local/helizllama:index' => [
+        'captype'      => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes'   => [
+            'editingteacher' => CAP_ALLOW,
+            'manager'        => CAP_ALLOW,
+        ],
+    ],
     // Marca quién recibe las respuestas "de docente" (más administrativas).
     'local/helizllama:viewteacherfaq' => [
         'captype'      => 'read',

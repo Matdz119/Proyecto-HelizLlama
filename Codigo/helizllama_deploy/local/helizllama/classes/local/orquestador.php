@@ -16,6 +16,9 @@ class orquestador {
     /** Vida del token en segundos. El orquestador rechaza más de 300. */
     const VIDA_TOKEN = 120;
 
+    /** Usuario de las tareas automáticas. */
+    const SISTEMA = 0;
+
     /** ¿Está elegido este modo y completa su configuración? */
     public static function habilitado(): bool {
         $cfg = get_config('local_helizllama');
@@ -136,6 +139,32 @@ class orquestador {
             return null;
         }
         return $codigo === 200 ? !empty($d['saved']) : null;
+    }
+
+    /**
+     * Pide indexar un curso. Con $solocambios no se crea una versión nueva si
+     * el material sigue igual.
+     *
+     * @return array|null job_id y status, o null si el orquestador no aceptó.
+     */
+    public static function indexar(int $userid, int $courseid, string $rol, bool $solocambios): ?array {
+        return self::trabajo('/v1/index', ['course_id' => $courseid, 'only_if_changed' => $solocambios],
+            self::token($userid, $courseid, $rol, 'index'), 202);
+    }
+
+    /** @return array|null job_id y status. */
+    public static function estado_indexacion(int $userid, int $courseid, string $rol, int $jobid): ?array {
+        return self::trabajo('/v1/index/' . $jobid, null,
+            self::token($userid, $courseid, $rol, 'index'), 200);
+    }
+
+    protected static function trabajo(string $ruta, ?array $carga, string $token, int $esperado): ?array {
+        [$codigo, $d] = self::peticion($ruta, $carga, $token, 30);
+        if ($codigo === $esperado && isset($d['job_id'], $d['status'])) {
+            return $d;
+        }
+        error_log("local_helizllama: indexación, el orquestador devolvió HTTP {$codigo}");
+        return null;
     }
 
     /** Estado del servicio, para la página de diagnóstico. */

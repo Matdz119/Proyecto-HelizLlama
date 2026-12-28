@@ -68,3 +68,18 @@ $string['rag_feedback_yes'] = 'Yes, it helped';
 $string['rag_feedback_no'] = 'It did not help';
 $string['rag_feedback_thanks'] = 'Thanks for the feedback.';
 $string['rag_feedback_fail'] = 'Your rating could not be saved.';
+
+// FastAPI orchestrator.
+$string['settings_orqheading'] = 'Operating mode';
+$string['settings_orqheading_desc'] = 'Choose what searches the course material and calls the model. It can be changed at any time.';
+$string['settings_modo'] = 'Mode';
+$string['settings_modo_desc'] = 'With the orchestrator, content controls are applied and per-stage times are stored. In that mode conversations are always stored and the RAG settings below are not used.';
+$string['settings_modo_directo'] = 'Direct (the plugin does everything)';
+$string['settings_modo_orquestador'] = 'FastAPI orchestrator';
+$string['settings_orqurl'] = 'Orchestrator URL';
+$string['settings_orqurl_desc'] = 'Without /v1. For example http://orquestador:8000.';
+$string['settings_orqclave'] = 'Token signing key';
+$string['settings_orqclave_desc'] = 'At least 32 characters. Must match ORQ_TOKEN_CLAVE in the orchestrator.';
+$string['settings_orqtimeout'] = 'Orchestrator timeout (s)';
+$string['settings_orqtimeout_desc'] = 'Longest wait for an answer before using the fixed answers.';
+$string['orq_nodisponible'] = 'The assistant is not available right now. Please try again in a few minutes.';

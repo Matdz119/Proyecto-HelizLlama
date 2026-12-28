@@ -80,8 +80,29 @@ $isteacher = has_capability('local/helizllama:viewteacherfaq', $context);
 $inicio = microtime(true);
 $fuentes = [];
 $citas = [];
+$rol = \local_helizllama\local\pg_store::rol_desde_contexto($context);
+$guardado = false;
 
-if (\local_helizllama\local\rag_service::habilitado()) {
+if (\local_helizllama\local\orquestador::habilitado()) {
+    // Libera la sesión: si no, el usuario no podría abrir otra página de Moodle
+    // mientras el modelo redacta.
+    \core\session\manager::write_close();
+
+    $r = \local_helizllama\local\orquestador::responder(
+        (int)$USER->id, (int)$course->id, $rol, $question, $isteacher);
+    if ($r['limitado']) {
+        http_response_code(429);
+        echo json_encode(['error' => get_string('ratelimited', 'local_helizllama')]);
+        exit;
+    }
+    $answer = $r['answer'];
+    $fuentes = $r['sources'];
+    $sincontexto = $r['outofcontext'];
+    $modelo = $r['model'];
+    $degradado = ($r['mode'] === 'faq');
+    $guardado = !$degradado;
+    $messageid = $r['messageid'];
+} else if (\local_helizllama\local\rag_service::habilitado()) {
     $r = \local_helizllama\local\rag_service::responder($question, $course, $isteacher);
     $answer = $r['answer'];
     $fuentes = $r['sources'];
@@ -102,18 +123,21 @@ if (\local_helizllama\local\rag_service::habilitado()) {
 
 $latencia = (int)round((microtime(true) - $inicio) * 1000);
 
-$messageid = \local_helizllama\local\pg_store::guardar_intercambio(
-    $USER->id,
-    $course->id,
-    \local_helizllama\local\pg_store::rol_desde_contexto($context),
-    $question,
-    $answer,
-    $latencia,
-    $sincontexto,
-    $citas,
-    $modelo,
-    $degradado
-);
+// El orquestador guarda sus propias respuestas; el respaldo se guarda aquí.
+if (!$guardado) {
+    $messageid = \local_helizllama\local\pg_store::guardar_intercambio(
+        $USER->id,
+        $course->id,
+        $rol,
+        $question,
+        $answer,
+        $latencia,
+        $sincontexto,
+        $citas,
+        $modelo,
+        $degradado
+    );
+}
 
 // Las fuentes van al cliente para que el estudiante pueda verificar la
 // respuesta. Solo título, URL y tipo: nada del contenido recuperado, que ya

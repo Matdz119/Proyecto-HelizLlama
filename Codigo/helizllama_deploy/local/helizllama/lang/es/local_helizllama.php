@@ -68,3 +68,18 @@ $string['rag_feedback_yes'] = 'Sí, me sirvió';
 $string['rag_feedback_no'] = 'No me sirvió';
 $string['rag_feedback_thanks'] = 'Gracias por valorar.';
 $string['rag_feedback_fail'] = 'No se pudo guardar tu valoración.';
+
+// Orquestador FastAPI.
+$string['settings_orqheading'] = 'Modo de funcionamiento';
+$string['settings_orqheading_desc'] = 'Elige quién busca en el material y llama al modelo. Se puede cambiar en cualquier momento.';
+$string['settings_modo'] = 'Modo';
+$string['settings_modo_desc'] = 'Con el orquestador se aplican los controles de contenido y se guardan los tiempos por etapa. En ese modo las conversaciones siempre se guardan y no se usan los ajustes de RAG de más abajo.';
+$string['settings_modo_directo'] = 'Directo (el plugin hace todo)';
+$string['settings_modo_orquestador'] = 'Orquestador FastAPI';
+$string['settings_orqurl'] = 'URL del orquestador';
+$string['settings_orqurl_desc'] = 'Sin /v1. Por ejemplo http://orquestador:8000.';
+$string['settings_orqclave'] = 'Clave para firmar los tokens';
+$string['settings_orqclave_desc'] = 'Mínimo 32 caracteres. Debe ser igual a ORQ_TOKEN_CLAVE en el orquestador.';
+$string['settings_orqtimeout'] = 'Tiempo límite del orquestador (s)';
+$string['settings_orqtimeout_desc'] = 'Máximo que se espera una respuesta antes de usar las respuestas fijas.';
+$string['orq_nodisponible'] = 'El asistente no está disponible en este momento. Inténtalo de nuevo en unos minutos.';

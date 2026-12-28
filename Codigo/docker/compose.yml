@@ -47,6 +47,8 @@ services:
     environment:
       MOODLE_DB_PASS: ${MOODLE_DB_PASS:?falta en .env}
       MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8081}
+      ZONA_HORARIA: ${ZONA_HORARIA:-America/Guayaquil}
+      ORQ_TOKEN_CLAVE: ${ORQ_TOKEN_CLAVE:?falta en .env}
     volumes:
       - moodle_codigo:/var/www/moodle
       - moodle_datos:/var/www/moodledata

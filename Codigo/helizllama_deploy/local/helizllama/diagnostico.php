@@ -41,6 +41,18 @@ foreach ($filas as $k => $v) {
 }
 echo html_writer::table($tabla);
 
+echo html_writer::tag('h3', 'Modo de respuesta');
+if (\local_helizllama\local\orquestador::habilitado()) {
+    $salud = \local_helizllama\local\orquestador::salud();
+    echo $OUTPUT->notification(
+        'Orquestador: HTTP ' . $salud['http']
+        . ' | base vectorial: ' . ($salud['database'] ? 'disponible' : 'NO disponible')
+        . ' | modelo: ' . ($salud['ollama'] ? 'disponible' : 'NO disponible'),
+        ($salud['database'] && $salud['ollama']) ? 'success' : 'warning');
+} else {
+    echo html_writer::tag('p', 'Directo: el plugin consulta la base y el modelo por su cuenta.');
+}
+
 echo html_writer::tag('h3', '2. Extensión PHP');
 echo html_writer::tag('p', extension_loaded('pdo_pgsql')
     ? 'pdo_pgsql está cargada.'

@@ -8,6 +8,48 @@ if ($hassiteconfig) {
     );
     $ADMIN->add('localplugins', $settings);
 
+    // ------------------------------------------------- modo y orquestador --
+
+    $settings->add(new admin_setting_heading(
+        'local_helizllama/orqheading',
+        get_string('settings_orqheading', 'local_helizllama'),
+        get_string('settings_orqheading_desc', 'local_helizllama')
+    ));
+
+    $settings->add(new admin_setting_configselect(
+        'local_helizllama/modo',
+        get_string('settings_modo', 'local_helizllama'),
+        get_string('settings_modo_desc', 'local_helizllama'),
+        'directo',
+        [
+            'directo' => get_string('settings_modo_directo', 'local_helizllama'),
+            'orquestador' => get_string('settings_modo_orquestador', 'local_helizllama'),
+        ]
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_helizllama/orq_url',
+        get_string('settings_orqurl', 'local_helizllama'),
+        get_string('settings_orqurl_desc', 'local_helizllama'),
+        'http://orquestador:8000',
+        PARAM_URL
+    ));
+
+    $settings->add(new admin_setting_configpasswordunmask(
+        'local_helizllama/orq_clave',
+        get_string('settings_orqclave', 'local_helizllama'),
+        get_string('settings_orqclave_desc', 'local_helizllama'),
+        ''
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_helizllama/orq_timeout',
+        get_string('settings_orqtimeout', 'local_helizllama'),
+        get_string('settings_orqtimeout_desc', 'local_helizllama'),
+        '150',
+        PARAM_INT
+    ));
+
     $settings->add(new admin_setting_heading(
         'local_helizllama/pgheading',
         get_string('settings_pgheading', 'local_helizllama'),

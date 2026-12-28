@@ -47,13 +47,23 @@ if (core_text::strlen($comentario) > HELIZLLAMA_MAX_COMENTARIO) {
     $comentario = core_text::substr($comentario, 0, HELIZLLAMA_MAX_COMENTARIO);
 }
 
-$ok = \local_helizllama\local\pg_store::valorar(
-    $USER->id,
-    $course->id,
-    $messageid,
-    (bool)$useful,
-    $comentario
-);
+$ok = null;
+if (\local_helizllama\local\orquestador::habilitado()) {
+    $ok = \local_helizllama\local\orquestador::valorar(
+        (int)$USER->id, (int)$course->id,
+        \local_helizllama\local\pg_store::rol_desde_contexto($context),
+        $messageid, (bool)$useful, $comentario);
+}
+if ($ok === null) {
+    // Modo directo, o el orquestador no respondió.
+    $ok = \local_helizllama\local\pg_store::valorar(
+        $USER->id,
+        $course->id,
+        $messageid,
+        (bool)$useful,
+        $comentario
+    );
+}
 
 // Un false aquí significa que el mensaje no es de este usuario o que la
 // persistencia está apagada. En ninguno de los dos casos se detalla el motivo:

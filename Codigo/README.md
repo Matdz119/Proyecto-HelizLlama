@@ -55,3 +55,11 @@ docker compose build orquestador && docker compose up -d orquestador
 docker compose run --rm --no-deps orquestador python -m pytest -q -p no:cacheprovider tests/test_guardrails.py tests/test_servicio.py tests/test_api.py
 bash ../orquestador/tests/integracion/correr.sh   # usa un Ollama simulado
 ```
+
+## Conectar el plugin
+
+```bash
+./desplegar_plugin.sh ../helizllama_deploy
+```
+
+En *Administración del sitio → Extensiones → Extensiones locales → HelizLlama*, el ajuste **Modo** elige entre *Directo* (el plugin hace todo) y *Orquestador FastAPI*. Si el orquestador no responde, el chat usa las respuestas fijas.
